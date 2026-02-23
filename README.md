@@ -33,16 +33,47 @@ The project went through several iterations over about two years:
 ## Wiring
 
 ```
-Arduino Pin 2   → L298N IN1  (motor direction)
-Arduino Pin 3   → L298N IN2  (motor direction)
-Arduino Pin 9   → L298N ENA  (PWM speed/brightness)
-Arduino Pin 5   → DS1302 RST
-Arduino Pin 6   → DS1302 DAT
-Arduino Pin 7   → DS1302 CLK
-Arduino Pin 11  → Button 1   (+ INPUT_PULLUP)
-Arduino Pin 12  → Button 2   (+ INPUT_PULLUP)
-SDA/SCL         → LCD I2C
+                        ┌─────────────────────┐
+                        │     Arduino Uno      │
+                        │                      │
+          DS1302 ───────┤ D5 RST               │
+          (RTC)  ───────┤ D6 DAT               │
+                 ───────┤ D7 CLK               │
+                        │                      │
+          LCD    ───────┤ SDA  ← I2C           │
+          (I2C)  ───────┤ SCL                  │
+                        │                      │
+          BTN1   ───────┤ D11 ──┐ INPUT_PULLUP │
+          BTN2   ───────┤ D12 ──┘              │
+                        │                      │
+                 ───────┤ D2  IN1 ──┐          │
+                 ───────┤ D3  IN2 ──┤ L298N    │
+                 ───────┤ D9  ENA ──┘ (PWM)    │
+                        │              │        │
+                        │         OUT1 │        │
+                        └─────────────┼────────┘
+                                      │
+                    ┌─────────────────┴──────────────┐
+                    │           L298N                 │
+                    │                                 │
+          12V PSU ──┤ VS (external power)             │
+          GND    ──┤ GND                             │
+                    │                        OUT1 ────┼──→ LED (+)
+                    │                        OUT2 ────┼──→ LED (-)
+                    └─────────────────────────────────┘
 ```
+
+| Pin | Component | Function |
+|-----|-----------|----------|
+| D2 | L298N IN1 | Motor direction |
+| D3 | L298N IN2 | Motor direction |
+| D9 | L298N ENA | PWM brightness control |
+| D5 | DS1302 RST | RTC chip enable |
+| D6 | DS1302 DAT | RTC data |
+| D7 | DS1302 CLK | RTC clock |
+| D11 | Button 1 | Menu / show time |
+| D12 | Button 2 | Config / adjust |
+| SDA/SCL | LCD (I2C) | Display |
 
 ## How It Works
 
