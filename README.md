@@ -12,11 +12,12 @@ The result: a standalone controller with a real-time clock, a 16x2 LCD interface
 
 The project went through several iterations over about two years:
 
-| Version | Date | What changed |
-|---------|------|--------------|
-| v1 — Basic clock | Jan 2023 | DS1302 RTC + LCD display only |
-| v2 — Full scheduler | Oct 2023 | On/off scheduling, EEPROM persistence, dimming |
-| v3 — Refined | Feb 2025 | Improved dimming logic, state tracking, bug fixes |
+| Version | File | Date | What changed |
+|---------|------|------|--------------|
+| v1 — Basic clock | `history/v1_clock.ino` | Jan 2023 | DS1302 RTC + LCD display only |
+| v2 — Full scheduler | `history/v2_pai2.ino` | Oct 2023 | On/off scheduling, EEPROM persistence, dimming |
+| v3 — Refined | `bird_light.ino` | Feb 2025 | Improved dimming logic, state tracking, bug fixes |
+| **v4 — Better UX** | **`bird_light_v2.ino`** | **2025** | **State machine menu, always-visible status screen, fast-increment, hour+minute config, LightScheduler library** |
 
 ## Hardware
 
@@ -63,47 +64,60 @@ The project went through several iterations over about two years:
 | D12 | Button 2 | Config / adjust |
 | SDA/SCL | LCD (I2C) | Display |
 
-## How It Works
+## How It Works (v4)
 
+**Idle screen** — always visible, no button needed:
 ```
-Power on
-  → Load saved on/off times from EEPROM
-  → Show main menu on LCD
+08:00->22:00   🐦     ← ON time → OFF time
+14:35:22   ON         ← current time + status (ON / OFF / 47%)
+```
 
-Main menu
-  → Button 1: Show current date and time (Button 2 adjusts time)
-  → Button 2: Enter scheduling config
-      → Button 1: Set light-ON time
-      → Button 2: Set light-OFF time
-  → Settings auto-save to EEPROM
+**Button flow:**
+```
+IDLE
+  BTN1 short → Set clock
+                 BTN1 = increment hour   BTN2 = confirm → next
+                 BTN1 = increment minute BTN2 = confirm → back to idle
+  BTN2 short → Set schedule
+                 Set ON  hour  → BTN1 inc  BTN2 next
+                 Set ON  min   → BTN1 inc  BTN2 next
+                 Set OFF hour  → BTN1 inc  BTN2 next
+                 Set OFF min   → BTN1 inc  BTN2 save → idle
 
-Every loop iteration
-  → Read current time from RTC
-  → If current time >= ON time  → full brightness (PWM 255)
-  → If current time >= OFF time → begin 60-min gradual dimming (255 → 0)
-  → After dimming completes   → light off until next day
+Hold BTN1     → fast increment (accelerates after 800ms)
+No input 8s   → auto-return to idle
+```
+
+**Light behaviour:**
+```
+ON time                OFF time           OFF time + 60 min
+  │                       │                      │
+  ├── full brightness ─────┤── gradual dim 255→0 ─┤── OFF until next day
 ```
 
 ## Features
 
-- **Configurable on/off times** — set via two buttons directly on the device
-- **Gradual sunset dimming** — 60-minute smooth fade from full brightness to off
+- **Always-on status screen** — shows ON/OFF schedule and current state without pressing anything
+- **Separate hour and minute setting** — no more incrementing minute by minute through 60 values to change the hour
+- **Hold to fast-increment** — hold BTN1 to accelerate through values
+- **State machine menu** — clean navigation without nested while loops
+- **Gradual sunset dimming** — 60-minute smooth fade using [LightScheduler](https://github.com/IAMTorres/LightScheduler)
 - **EEPROM persistence** — schedule survives power cuts
-- **Real-time clock** — DS1302 with battery backup keeps time without power
-- **Live LCD display** — shows current date, time and day of week
-- **State tracking** — prevents re-triggering dimming after it completes
+- **Real-time clock** — DS1302 with battery backup
 
 ## Libraries Required
 
 - `Wire.h` — I2C communication (built-in)
-- `DS1302.h` — RTC module driver ([Makuna/Rtc](https://github.com/Makuna/Rtc) or equivalent)
+- `DS1302.h` — RTC module driver ([Makuna/Rtc](https://github.com/Makuna/Rtc))
 - `LiquidCrystal_I2C.h` — LCD via I2C ([johnrickman/LiquidCrystal_I2C](https://github.com/johnrickman/LiquidCrystal_I2C))
+- `LightScheduler.h` — scheduling + dimming ([IAMTorres/LightScheduler](https://github.com/IAMTorres/LightScheduler))
 - `EEPROM.h` — persistent storage (built-in)
 
 ## Project Structure
 
 ```
-bird_light.ino       # Current version (Feb 2025)
+bird_light_v2.ino    # Current version — improved UX (2025)
+bird_light.ino       # Previous version (Feb 2025)
 history/
   v1_clock.ino       # First prototype — basic RTC clock display (Jan 2023)
   v2_pai2.ino        # Second version — full scheduler with dimming (Oct 2023)
